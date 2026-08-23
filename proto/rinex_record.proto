@@ -39,7 +39,6 @@ message GalileoExtra {
   int32              gal_week         = 3;
   double             bgd_e5a_e1       = 4;
   double             bgd_e5b_e1       = 5;
-  RinexNavRecordType type             = 6;
 }
 
 message RinexNavRecord {
@@ -76,10 +75,12 @@ message RinexNavRecord {
   double i_dot               = 28;
 
   RinexConstellation constellation  = 29;
+  RinexNavRecordType navmsg_type    = 30;
+
 
   // constellation-specific
   oneof record {
-    GpsLnavExtra gps     = 30;
-    GalileoExtra galileo = 31;
+    GpsLnavExtra gps     = 31;
+    GalileoExtra galileo = 32;
   }
 }

@@ -107,6 +107,7 @@ namespace {
     {
         RinexNavRecord r;
         r.set_constellation(RinexConstellation::GALILEO);
+        r.set_navmsg_type(is_inav ? RinexNavRecordType::GALILEO_INAV : RinexNavRecordType::GALILEO_FNAV);
         auto *gal = r.mutable_galileo();
 
         // line 1
@@ -164,9 +165,6 @@ namespace {
         reader->next_line(); reader->skip_space(4);
         r.set_t_tm(reader->get_19_char_int());
 
-        // tag the record type inside the galileo sub-message
-        gal->set_type(is_inav ? rinex_manager::GALILEO_INAV : rinex_manager::GALILEO_FNAV);
-
         return r;
     }
 
@@ -181,7 +179,8 @@ namespace {
     RinexNavRecord parse_gps_lnav(RinexReader *reader)
     {
         RinexNavRecord r;
-        r.set_constellation(RinexConstellation::GALILEO);
+        r.set_constellation(RinexConstellation::GPS);
+        r.set_navmsg_type(RinexNavRecordType::GPS_LNAV);
         auto *gps = r.mutable_gps();
 
         // line 1

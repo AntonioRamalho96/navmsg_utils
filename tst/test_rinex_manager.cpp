@@ -17,16 +17,6 @@ static RinexManager load_rinex4()
     return mgr;
 }
 
-static RinexNavRecordType get_type(const RinexNavRecord &r)
-{
-    switch (r.record_case()) {
-        case RinexNavRecord::kGps:     return rinex_manager::GPS_LNAV;
-        case RinexNavRecord::kGalileo: return r.galileo().type();
-        default:
-            return static_cast<RinexNavRecordType>(-1);
-    }
-}
-
 // ── GPS LNAV ─────────────────────────────────────────────────────────────────
 
 TEST(RinexManagerTests, GpsLnavRecord_GoodWeather)
@@ -35,7 +25,8 @@ TEST(RinexManagerTests, GpsLnavRecord_GoodWeather)
     const auto &records = mgr.get_rinex_records();
 
     ASSERT_GE(records.size(), 1u);
-    ASSERT_EQ(get_type(records[0]), rinex_manager::GPS_LNAV);
+    ASSERT_EQ(records[0].constellation(), RinexConstellation::GPS);
+    ASSERT_EQ(records[0].navmsg_type(), RinexNavRecordType::GPS_LNAV);
 
     const auto &r   = records[0];
     const auto &gps = r.gps();
@@ -102,7 +93,8 @@ TEST(RinexManagerTests, GalileoInavRecord_GoodWeather)
     const auto &records = mgr.get_rinex_records();
 
     ASSERT_GE(records.size(), 2u);
-    ASSERT_EQ(get_type(records[1]), rinex_manager::GALILEO_INAV);
+    ASSERT_EQ(records[1].constellation(), RinexConstellation::GALILEO);
+    ASSERT_EQ(records[1].navmsg_type(), RinexNavRecordType::GALILEO_INAV);
 
     const auto &r   = records[1];
     const auto &gal = r.galileo();
@@ -166,7 +158,8 @@ TEST(RinexManagerTests, GalileoFnavRecord_GoodWeather)
     const auto &records = mgr.get_rinex_records();
 
     ASSERT_GE(records.size(), 3u);
-    ASSERT_EQ(get_type(records[2]), rinex_manager::GALILEO_FNAV);
+    ASSERT_EQ(records[2].constellation(), RinexConstellation::GALILEO);
+    ASSERT_EQ(records[2].navmsg_type(), RinexNavRecordType::GALILEO_FNAV);
 
     const auto &r   = records[2];
     const auto &gal = r.galileo();
