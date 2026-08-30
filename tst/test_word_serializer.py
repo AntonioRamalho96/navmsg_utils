@@ -16,6 +16,7 @@ toe,8
 OMEGA_dot,8,,signed,
 i_dot,8,,unsigned,
 i0,8,,signed,5
+C_is,8,semi-circle*2**-2,signed
 WN,4,,unsigned,
 TOW,4,60,unsigned,
 ''')
@@ -31,6 +32,7 @@ def make_record():
     rec.OMEGA_dot = -5
     rec.i_dot = 5
     rec.i0 = 10
+    rec.C_is = math.pi / 512.0
     return rec
 
 with tempfile.NamedTemporaryFile('w', delete=False) as f:
@@ -45,7 +47,7 @@ result = cpp_serializer.serialize(rec.SerializeToString(), 12, 185)
 
 # Split result into chunks for each field
 chunks = []
-bit_sizes = [6,8,16,4,4,8,8,8,8,4,4] # svid, C_ic, omega, sqrt_a, e, toe, OMEGA_dot, i_dot, i0
+bit_sizes = [6,8,16,4,4,8,8,8,8,8,4,4] # svid, C_ic, omega, sqrt_a, e, toe, OMEGA_dot, i_dot, i0, C_is, WN, TOW
 start = 0
 for size in bit_sizes:
     chunks.append(result[start:start+size])
@@ -69,9 +71,11 @@ assert chunks[6] == '11111011', '# OMEGA_dot: -5 -> 11111011'
 assert chunks[7] == '00000101', '# i_dot: 5 -> 00000101'
 # i0: 8 bits, value 10, offset 5, signed, (10-5)/1=5, should be 00000101
 assert chunks[8] == '00000101', '# i0: offset 5, 10 -> 00000101'
+# C_is: 8 bits, value pi/512, scale semi-circle*2**-2, should be 00000001
+assert chunks[9] == '00000001', '# C_is: pi/512 -> 00000001'
 # wn: 4 bits, value 12, unsigned, should be 1100
-assert chunks[9] == '1100', '# wn -> 1100'
+assert chunks[10] == '1100', '# wn -> 1100'
 # tow: 4 bits, value 185, unsigned, scale: 60, should be 0011
-assert chunks[10] == '0011', '# tow/60 -> 0011'
+assert chunks[11] == '0011', '# tow/60 -> 0011'
 
 os.unlink(csv_path)

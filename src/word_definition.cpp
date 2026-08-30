@@ -84,6 +84,17 @@ namespace {
             return std::pow(2, -(n_bts - 1)) * M_PI;
         }
 
+        // Semi-circle times a scaling factor, e.g. "semi-circle*2**-2"
+        std::regex e_s("semi-circle\\*([0-9]+)\\*\\*(-?[0-9]+)");
+        std::smatch m_s;
+        if (std::regex_match(scale_str, m_s, e_s)) {
+            if (is_unsigned) throw std::runtime_error("A value scaled as 'semi-circle' cannot be unsigned");
+            double base = std::stod(m_s[1]);
+            double exp = std::stod(m_s[2]);
+            return std::pow(2, -(n_bts - 1)) * M_PI * std::pow(base, exp);
+        }
+
+
         std::regex e("([0-9]+)\\*\\*(-?[0-9]+)");
         std::smatch m;
         if (std::regex_match(scale_str, m, e)) {

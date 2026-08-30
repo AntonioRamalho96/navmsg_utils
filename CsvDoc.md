@@ -18,11 +18,12 @@ The CSV file must have the following columns:
    - A numeric integer value (e.g., `2`).
    - A power of integers, expressed as `b**n` (e.g., `2**-8`, `10**3`).
    - The special value `semi-circle`, which computes the scale as `(2**-(n_bits-1)) * π`. This is only valid for signed fields.
+   - A scaled semi-circle value, expressed as `semi-circle*b**n` (e.g., `semi-circle*2**-2`), which computes the scale as `(2**-(n_bits-1)) * π * b**n`. This is also only valid for signed fields.
    - Default: `1`.
 4. **Signed/Unsigned** (optional): Specifies whether the field is signed or unsigned. Valid values are:
    - `signed` (default)
    - `unsigned`
-5. **Offset** (optional): The offset applied to the field value before scaling. Default: `0`.
+5. **Offset** (optional): The offset subtracted to the field value before scaling. Default: `0`.
 
 ## Example
 ```csv
@@ -30,6 +31,7 @@ Value Name,Size (bits),Scale,Signed/Unsigned,Offset
 svid,6
 C_ic,8,2**-8,unsigned,0.1
 omega,16,semi-circle,signed
+C_is,8,semi-circle*2**-2,signed
 sqrt_a,4,,unsigned
 EMPTY,8
 ```
@@ -38,12 +40,14 @@ EMPTY,8
 - `svid`: A 6-bit signed field with no scaling or offset.
 - `C_ic`: An 8-bit unsigned field scaled by `2**-8` with an offset of `0.1`.
 - `omega`: A 16-bit signed field scaled as `semi-circle`.
+- `C_is`: An 8-bit signed field scaled as `semi-circle*2**-2`, equivalent to `(2**-(n_bits-1)) * π * 2**-2`.
 - `sqrt_a`: A 4-bit unsigned field with no scaling or offset.
 - `EMPTY`: An 8-bit field that always outputs `0`.
 
 ## Notes
 - The header row is required, since the first non empty line is always skipped.
 - Trailing commas in rows are allowed and will be treated as empty values.
+- `semi-circle` and `semi-circle*b**n` are only valid for signed fields.
 - Invalid configurations (e.g., `semi-circle` for unsigned fields) will result in an error.
 
 ## Defaults
