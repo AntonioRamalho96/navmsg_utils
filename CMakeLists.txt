@@ -17,6 +17,16 @@ option(NAVMSG_BUILD_TOOLS
 
 find_package(Protobuf REQUIRED)
 
+protobuf_generate_cpp(RINEX_CONSTELLATION_SOURCES RINEX_CONSTELLATION_HEADERS
+    proto/rinex_constellation.proto)
+add_library(rinex_constellation STATIC ${RINEX_CONSTELLATION_SOURCES})
+add_library(navmsg::rinex_constellation ALIAS rinex_constellation)
+target_include_directories(rinex_constellation PUBLIC
+    ${CMAKE_CURRENT_BINARY_DIR})
+target_compile_features(rinex_constellation PUBLIC cxx_std_17)
+target_link_libraries(rinex_constellation PUBLIC protobuf::libprotobuf)
+
+set(Protobuf_IMPORT_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/proto")
 protobuf_generate_cpp(RINEX_RECORD_SOURCES RINEX_RECORD_HEADERS
     proto/rinex_record.proto)
 
@@ -26,7 +36,9 @@ add_library(navmsg::rinex_record   ALIAS rinex_record)
 target_include_directories(rinex_record PUBLIC
     ${CMAKE_CURRENT_BINARY_DIR})
 target_compile_features(rinex_record PUBLIC cxx_std_17)
-target_link_libraries(rinex_record PUBLIC protobuf::libprotobuf)
+target_link_libraries(rinex_record PUBLIC
+    protobuf::libprotobuf
+    navmsg::rinex_constellation)
 
 # Compile librinex_manager
 add_library(rinex_manager STATIC
@@ -75,17 +87,24 @@ if(NAVMSG_BUILD_TOOLS)
         OUTPUT
             "${CMAKE_CURRENT_BINARY_DIR}/rinex_record_pb2.py"
             "${CMAKE_CURRENT_BINARY_DIR}/rinex_record_pb2.pyi"
+            "${CMAKE_CURRENT_BINARY_DIR}/rinex_constellation_pb2.py"
+            "${CMAKE_CURRENT_BINARY_DIR}/rinex_constellation_pb2.pyi"
         COMMAND ${Protobuf_PROTOC_EXECUTABLE}
             "--proto_path=${CMAKE_CURRENT_SOURCE_DIR}/proto"
             "--python_out=${CMAKE_CURRENT_BINARY_DIR}"
             "--pyi_out=${CMAKE_CURRENT_BINARY_DIR}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/proto/rinex_constellation.proto"
             "${CMAKE_CURRENT_SOURCE_DIR}/proto/rinex_record.proto"
-        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/proto/rinex_record.proto"
+        DEPENDS
+            "${CMAKE_CURRENT_SOURCE_DIR}/proto/rinex_constellation.proto"
+            "${CMAKE_CURRENT_SOURCE_DIR}/proto/rinex_record.proto"
         VERBATIM)
     add_custom_target(rinex_record_python ALL
         DEPENDS
             "${CMAKE_CURRENT_BINARY_DIR}/rinex_record_pb2.py"
-            "${CMAKE_CURRENT_BINARY_DIR}/rinex_record_pb2.pyi")
+            "${CMAKE_CURRENT_BINARY_DIR}/rinex_record_pb2.pyi"
+            "${CMAKE_CURRENT_BINARY_DIR}/rinex_constellation_pb2.py"
+            "${CMAKE_CURRENT_BINARY_DIR}/rinex_constellation_pb2.pyi")
 
     add_custom_command(
         OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/nav_utils.pyi"

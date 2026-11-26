@@ -1,5 +1,9 @@
 {
     "python.analysis.extraPaths": [
         "./bld"
+    ],
+    "clangd.arguments": [
+        "--compile-commands-dir=/home/antonio/Documents/gnss_simulator/submodules/navmsg_utils/bld"
     ]
+
 }

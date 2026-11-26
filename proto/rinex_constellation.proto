@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package rinex_manager;
+
+enum RinexConstellation {
+    GPS = 0;
+    GALILEO = 1;
+    UNKNOWN = 2;
+}

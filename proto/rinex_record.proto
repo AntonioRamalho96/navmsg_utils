@@ -2,11 +2,7 @@ syntax = "proto3";
 
 package rinex_manager;
 
-enum RinexConstellation {
-  GPS    = 0;
-  GALILEO = 1;
-  UNKNOWN = 2;
-}
+import "rinex_constellation.proto";
 
 enum RinexNavRecordType {
   GPS_LNAV     = 0;
