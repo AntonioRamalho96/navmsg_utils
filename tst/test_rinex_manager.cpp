@@ -7,6 +7,11 @@ static std::filesystem::path get_rinex_4_path()
     return std::filesystem::path(__FILE__).parent_path() / "test_files" / "rinex_4.rnx";
 }
 
+static std::filesystem::path get_rinex_3_path()
+{
+    return std::filesystem::path(__FILE__).parent_path() / "test_files" / "rinex_3.rnx";
+}
+
 // ── helpers ──────────────────────────────────────────────────────────────────
 using namespace rinex_manager;
 
@@ -14,6 +19,13 @@ static RinexManager load_rinex4()
 {
     RinexManager mgr;
     mgr.load(get_rinex_4_path().string());
+    return mgr;
+}
+
+static RinexManager load_rinex3()
+{
+    RinexManager mgr;
+    mgr.load(get_rinex_3_path().string());
     return mgr;
 }
 
@@ -213,4 +225,46 @@ TEST(RinexManagerTests, GalileoFnavRecord_GoodWeather)
 
     // Broadcast orbit 7
     EXPECT_EQ(r.t_tm(), 258100);
+}
+
+TEST(RinexManagerTests, Rinex3Records_GoodWeather)
+{
+    auto mgr = load_rinex3();
+    const auto &records = mgr.get_rinex_records();
+
+    ASSERT_EQ(records.size(), 6u);
+    const int expected_svids[] = {1, 1, 10, 10, 2, 6};
+    for (size_t i = 0; i < records.size(); ++i)
+        EXPECT_EQ(records[i].svid(), expected_svids[i]);
+
+    ASSERT_EQ(records[0].constellation(), RinexConstellation::GPS);
+    ASSERT_EQ(records[0].navmsg_type(), RinexNavRecordType::GPS_LNAV);
+    EXPECT_EQ(records[0].svid(), 1);
+    EXPECT_EQ(records[0].year(), 2026);
+    EXPECT_EQ(records[0].month(), 1);
+    EXPECT_EQ(records[0].day(), 1);
+    EXPECT_EQ(records[0].hour(), 0);
+    EXPECT_EQ(records[0].iode(), 9);
+    EXPECT_DOUBLE_EQ(records[0].sv_clock_bias(), 3.478410653770e-04);
+
+    ASSERT_EQ(records[3].constellation(), RinexConstellation::GPS);
+    ASSERT_EQ(records[3].navmsg_type(), RinexNavRecordType::GPS_LNAV);
+    EXPECT_EQ(records[3].svid(), 10);
+    EXPECT_EQ(records[3].hour(), 4);
+    EXPECT_EQ(records[3].iode(), 42);
+
+    ASSERT_EQ(records[4].constellation(), RinexConstellation::GALILEO);
+    ASSERT_EQ(records[4].navmsg_type(), RinexNavRecordType::GALILEO_INAV);
+    EXPECT_EQ(records[4].svid(), 2);
+    EXPECT_EQ(records[4].iode(), 68);
+    EXPECT_EQ(records[4].galileo().data_source(), INAV_MERGED);
+    EXPECT_EQ(records[4].galileo().gal_week(), 2399);
+    EXPECT_EQ(records[4].t_tm(), 346255);
+
+    ASSERT_EQ(records[5].constellation(), RinexConstellation::GALILEO);
+    ASSERT_EQ(records[5].navmsg_type(), RinexNavRecordType::GALILEO_INAV);
+    EXPECT_EQ(records[5].svid(), 6);
+    EXPECT_EQ(records[5].galileo().data_source(), INAV_MERGED);
+    EXPECT_EQ(records[5].galileo().gal_week(), 2399);
+    EXPECT_EQ(records[5].t_tm(), 346264);
 }

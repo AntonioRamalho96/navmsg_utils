@@ -95,7 +95,10 @@ bool RinexReader::next_record()
     do{
         still_reading = next_line();
     }
-    while ( still_reading  && current_line[0] != '>');
+    while (still_reading  && !(current_line.size() >= 4 && 
+                                (current_line[0] == 'E' || current_line[0] == 'G') &&
+                                std::isdigit(current_line[1]) &&
+                                std::isdigit(current_line[2])));
     return still_reading;
 }
 

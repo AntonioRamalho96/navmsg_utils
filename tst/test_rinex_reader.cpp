@@ -9,10 +9,11 @@ static std::filesystem::path get_rinex_4_path()
 }
 
 
-TEST(RinexReaterTests, GoodWeather)
+TEST(RinexReaderTests, GoodWeather)
 {
     auto rr = RinexReader(get_rinex_4_path().string());
-    ASSERT_TRUE(rr.next_record());
+    for(int line = 0; line < 11; line++)
+        ASSERT_TRUE(rr.next_line());
     ASSERT_EQ(rr.get_char(), ">");
     rr.skip_space();
     ASSERT_EQ(rr.get_char(3), "EPH");
@@ -32,18 +33,18 @@ TEST(RinexReaterTests, GoodWeather)
     ASSERT_DOUBLE_EQ(rr.get_19_char_double(), -1.604131160810e+00);
 
     ASSERT_TRUE(rr.next_record());
-    ASSERT_EQ(rr.get_char(), ">");
+    ASSERT_EQ(rr.get_char(), "E");
     ASSERT_TRUE(rr.next_record());
     ASSERT_FALSE(rr.next_record()); // No more records
     ASSERT_FALSE(rr.next_line()); // No more lines
 }
 
-TEST(RinexReaterTests, BadWeatherNoFile)
+TEST(RinexReaderTests, BadWeatherNoFile)
 {
     EXPECT_THROW(RinexReader("bad_name"), std::runtime_error);
 }
 
-TEST(RinexReaterTests, BadWeatherNotSpace)
+TEST(RinexReaderTests, BadWeatherNotSpace)
 {
     auto rr = RinexReader(get_rinex_4_path());
     rr.next_record();
@@ -52,12 +53,12 @@ TEST(RinexReaterTests, BadWeatherNotSpace)
 
     rr = RinexReader(get_rinex_4_path());
     rr.next_record();
-    rr.get_char(); // skip ">"
+    rr.get_char(3); // Skip G01
     EXPECT_NO_THROW(rr.skip_space());
     EXPECT_THROW(rr.skip_space(), std::invalid_argument);
 }
 
-TEST(RinexReaterTests, BadWeatherNotInteger)
+TEST(RinexReaderTests, BadWeatherNotInteger)
 {
     auto rr = RinexReader(get_rinex_4_path());
     rr.next_record();
@@ -65,7 +66,7 @@ TEST(RinexReaterTests, BadWeatherNotInteger)
     EXPECT_THROW(rr.get_int(3), std::invalid_argument); // G04 is not an integer
 }
 
-TEST(RinexReaterTests, BadWeatherNotDouble)
+TEST(RinexReaderTests, BadWeatherNotDouble)
 {
     auto rr = RinexReader(get_rinex_4_path());
     rr.next_record();

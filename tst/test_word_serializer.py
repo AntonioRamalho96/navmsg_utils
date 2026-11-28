@@ -1,6 +1,12 @@
 import os
+from pathlib import Path
 import tempfile
 import math
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "bld"))
+
 import rinex_record_pb2
 import nav_utils
 

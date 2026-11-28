@@ -4,6 +4,15 @@
     ],
     "clangd.arguments": [
         "--compile-commands-dir=/home/antonio/Documents/gnss_simulator/submodules/navmsg_utils/bld"
-    ]
-
+    ],
+    "chat.agent.sandbox.fileSystem.linux": 
+    {
+        "allowRead": [
+            "/usr/include",
+            "/usr/local/include",
+            "/usr/lib/gcc",
+            "/usr/lib",
+            "/lib"
+        ]
+    }
 }

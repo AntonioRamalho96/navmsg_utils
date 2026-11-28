@@ -40,20 +40,6 @@ const std::vector<RinexNavRecord> &RinexManager::get_rinex_records() const
 
 namespace {
 
-    void skip_expect(RinexReader *reader, const std::string &expected)
-    {
-        if (reader->get_char(expected.size()) != expected)
-            throw std::invalid_argument("Expected \"" + expected + "\" at " + reader->get_pos().to_str());
-    }
-
-    void skip_record_start(RinexReader *reader)
-    {
-        skip_expect(reader, ">");
-        reader->skip_space();
-        skip_expect(reader, "EPH");
-        reader->skip_space();
-    }
-
     RinexConstellation to_constellation_type(char c)
     {
         switch (c) {
@@ -103,16 +89,15 @@ namespace {
         return is_inav ? parse_inav_data_source(bits) : parse_fnav_data_source(bits);
     }
 
-    RinexNavRecord parse_galileo_record_body(RinexReader *reader, bool is_inav)
+    RinexNavRecord parse_galileo_record_body(RinexReader *reader)
     {
         RinexNavRecord r;
         r.set_constellation(RinexConstellation::GALILEO);
-        r.set_navmsg_type(is_inav ? RinexNavRecordType::GALILEO_INAV : RinexNavRecordType::GALILEO_FNAV);
         auto *gal = r.mutable_galileo();
 
         // line 1
-        reader->next_line();
-        skip_expect(reader, "E");
+        // This method is called after the constellation type is read
+        // so we start on the SVID field
         r.set_svid(reader->get_int(2));
         reader->skip_space();
         parse_clock(&r, reader);
@@ -151,7 +136,10 @@ namespace {
         // line 6
         reader->next_line(); reader->skip_space(4);
         r.set_i_dot(reader->get_19_char_double());
-        gal->set_data_source(parse_data_source(reader->get_19_char_bits(), is_inav));
+        auto data_source_bits = reader->get_19_char_bits();
+        bool is_inav = data_source_bits[1] ? false : true;
+        gal->set_data_source(parse_data_source(data_source_bits, is_inav));
+        r.set_navmsg_type(is_inav ? RinexNavRecordType::GALILEO_INAV : RinexNavRecordType::GALILEO_FNAV);
         gal->set_gal_week(reader->get_19_char_int());
 
         // line 7
@@ -170,10 +158,7 @@ namespace {
 
     RinexNavRecord parse_galileo_record(RinexReader *reader)
     {
-        std::string nav_msg_type = reader->get_char(4);
-        if (nav_msg_type == "INAV") return parse_galileo_record_body(reader, true);
-        if (nav_msg_type == "FNAV") return parse_galileo_record_body(reader, false);
-        throw std::invalid_argument("Unknown Galileo nav message type: " + nav_msg_type);
+        return parse_galileo_record_body(reader);
     }
 
     RinexNavRecord parse_gps_lnav(RinexReader *reader)
@@ -184,8 +169,8 @@ namespace {
         auto *gps = r.mutable_gps();
 
         // line 1
-        reader->next_line();
-        skip_expect(reader, "G");
+        // This method is called after the constellation type is read
+        // so we start on the SVID field
         r.set_svid(reader->get_int(2));
         reader->skip_space();
         parse_clock(&r, reader);
@@ -245,19 +230,13 @@ namespace {
 
     RinexNavRecord parse_gps_record(RinexReader *reader)
     {
-        std::string nav_msg_type = reader->get_char(4);
-        if (nav_msg_type == "LNAV") return parse_gps_lnav(reader);
-        throw std::invalid_argument("Unknown GPS nav message type: " + nav_msg_type);
+        return parse_gps_lnav(reader);
     }
 
     RinexNavRecord process_record(RinexReader *reader)
     {
-        skip_record_start(reader);
 
         auto constellation_type = to_constellation_type(reader->get_char()[0]);
-        reader->get_int(2); // skip svid (re-parsed per constellation)
-        reader->skip_space();
-
         switch (constellation_type) {
             case RinexConstellation::GPS:     return parse_gps_record(reader);
             case RinexConstellation::GALILEO: return parse_galileo_record(reader);
